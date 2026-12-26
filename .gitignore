@@ -1,0 +1,6 @@
+dist/
+*.elf
+*.zip
+*.log
+__pycache__/
+.DS_Store

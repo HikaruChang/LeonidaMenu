@@ -1,0 +1,139 @@
+# How 0.7.2 works
+
+All addresses are for `LeonidaLoader_v0.7.1.patched.elf` (loader, relative to its load address) and
+PPSA01547 01.003.001 (game). The loader and the menu are by AlexZero. The base of the changes is the released file 0.7.1,
+because the source is not public.
+
+## Why 0.7.1 does not run on firmware 14.42
+
+| # | Problem | Solution in 0.7.2 |
+|---|---|---|
+| 1 | The SDK in the loader knows firmwares up to 13.60. Its start-up returns `ENOSYS` and the loader crashes before `main`. | Kernel offsets for 14.42, `src/fw1442_offsets.S` |
+| 2 | The game is loaded at a random address; the loader and the menu use fixed addresses based on `0x400000`. | A payload sent before the game starts, `src/basepin/` |
+| 3 | Game code is execute-only and reads as zeros. The fingerprint check compares six regions, two of them code, and waits forever ("game is starting"). | The two code regions may be all zeros, the four data regions must still match exactly |
+| 4 | The loader hooks the call at `0x6f98edb` for the menu's script thread. It cannot be checked or replaced when code is unreadable. Without a script thread the menu never sets itself up. | A pointer in a function table is replaced instead, `src/script_hook.c` |
+
+Everything for 3 and 4 is used only when a code region really reads as zeros **and** the firmware is 13.00 or newer.
+On older firmwares zeros still mean "the game is not loaded yet", as before. Where the code can be read, the
+loader uses its own script hook.
+
+### Script hook
+
+The menu's script entry (menu image + `0x35f`) finds out by itself whether it runs on a script thread and does its
+work once per frame. So any function that script threads call through a pointer in data can call it. 0.7.2 uses
+`0xa70cd90`, the entry for the function `0xfb5090` in the function table of the ordinary script thread class. It lies in the
+same data segment as `0xa626ec0` and `0xa73b690`, which the loader already replaces.
+
+`src/trampoline.S` goes into the loader's own trampoline page. It calls the menu only when the thread has a
+current script, keeps all argument registers and always continues in the original function. The pointer is
+changed last, and only if it still has the expected value. If it cannot be changed, the loader says that the options do nothing
+instead of reporting success.
+
+As long as code is hidden, three guards refuse any write or change of rights in `0x400000`-`0x92cc000`. The loader
+looks for free space by searching for zeros, and here all of the game's code looks free.
+
+A change of rights through ps5debug can fail although the same one works at other times. This was seen once on FW 14.42,
+for memory it had just allocated. Whether ps5debug refused or the connection was lost is not known, the log of 0.7.1 does
+not tell. 0.7.1 gives up at the first failure (exit 14, nothing hooked). While code is hidden, 0.7.2 asks up to 20
+times, 0.1 s apart and over a new connection if necessary, and logs every failure with its kind. If the loader gives up, two empty pages stay in the game: the control page at `0x9200000000`, which the next loader uses again, and the
+page at `0x4000`, which ps5debug keeps for its next request.
+
+### Base pin
+
+The kernel derives the base of a new process from a seed in its data. The payload sets that seed to a value that
+gives `0x400000` for this game size, holds it until the game has started, and then puts the old seed back. The
+calculation is written out in `tests/kernel_model.py`. The seed is the only thing it writes, and it first compares
+several kernel fields with their expected values. It stops without a change if the game is already running, if
+ps5debug does not answer or if the kernel is a different one, and puts everything back after three minutes.
+
+It uses the loader file as its library for kernel access. That is why it is as large as the loader.
+
+### Auto-load
+
+`src/auto/auto.c` is one payload that stays and repeats the two steps for every start of the game:
+
+1. It holds the seed as the base pin does, without a time limit. It looks at the seed every 5 ms. A changed seed means that some
+   program was started; only then it looks for GTA VI in the list of processes, for ten seconds (and once every five seconds in between).
+2. When GTA VI is there it puts the old seed back, and compares the seed the game took with the expected one. If the game was started too
+   early, it only says so: the loader would not fit.
+3. After 20 seconds it sends the loader's file to elfldr at `127.0.0.1:9021`, so every game gets a fresh loader process, as when it is
+   sent from a computer. elfldr ends the connection at once, so auto-load watches the loader's process, the newest `payload.elf`.
+   If that ends while the game still runs, it sends the loader again after 15 seconds,
+   four times at most. After exit 15 (the menu is already there) it does not, and after exit 17 (another loader runs) only once, a minute later.
+4. When the game is closed it goes back to 1.
+
+It is the loader's file with other headers and one more segment, so it contains the loader only once: the same bytes are mapped as the
+library for kernel access and, in two more parts, as data. At the start it writes them to `/data/leonida/auto/loader.elf`, unless the
+file is already there, and gives 61 MB of memory back. The file is compared by size and CRC-32 before it is used.
+
+If its process is ended while it waits, the seed keeps the value it has. The next program that starts still gets the fixed address,
+and that start moves the seed on. If auto-load is started again before that, it puts a new value there afterwards, not the fixed one.
+
+The list of processes is `sysctl` 1.14.8.0, as in the loader. 1.14.0 (all processes) must not have a fourth number, the kernel refuses
+it then. If the list cannot be read at the start, auto-load says so and ends without touching the seed.
+
+The function for messages on the screen is found with the SDK's own lookup in the kernel. The lookup in the payload arguments does not
+find it on 14.42. On other firmware the SDK does not start, so the refusal is only in the log.
+
+It does not start child processes, because parent and child would share the pipe used for kernel access. It does not use the SDK's way from a
+process number to the process either, because that one remembers old answers.
+
+## Languages
+
+Only the reading of `/data/leonida/lang/language.json` was replaced (`0x2e331`). The parser, its checks and the
+table for the menu are unchanged. The languages are JSON texts in the added segment, without notes and without texts that
+are the same as in English. The one for English has a single text, the title of the main menu.
+
+The console language comes from `sceSystemServiceParamGetInt(1)`. It is asked once, right after the fingerprint
+check and before anything in the game is changed. It only decides between German and English, see below.
+
+### Fonts
+
+The menu gives its texts to the game's Flash player as `<font face="$font25">...</font>`. The game has a table that maps these names
+to the fonts of its current language. With the game in Simplified Chinese:
+
+| Names | Font | Chinese letters |
+|---|---|---|
+| `$font0`, `1`, `12`, `15`, `17`, `27` | noto_sans_sc_regular | yes |
+| `$font11`, `13`, `14`, `16`, `18`, `20` to `23` | noto_sans_sc_bold | yes |
+| `$font3` | ideafonts_chunhei | not checked |
+| `$font7`, `19`, `24` to `26`, `28` to `30` | gta_art_deco..., pricedown, rage_italic | no |
+
+The menu's default theme uses 25, 30, 30, 26 and 30, so every translated text would be unreadable. The font files hold only what the game needs:
+the Simplified Chinese ones have 6635 characters, and 552 of the 1481 in our Traditional Chinese texts are not among them.
+
+`src/fonts.c` therefore
+
+1. follows the pointers from the list of HUD movies (`0xea8bc00`, the loader's story mode check starts there too) to this table and to the name of
+   the font library, checks the type and size of what it finds, and derives the language from the names;
+2. while a language that needs it is shown, looks at the five fonts of the menu's theme every 250 ms, together with the loader's other
+   work for the menu (`0x106f7`). A number whose font is neither that of `$font13` nor that of `$font12` is replaced. Then it sets the two
+   values the menu itself sets after a change of the theme, so that everything is drawn again.
+
+This is also needed after the start, because a theme chosen in the menu brings its own fonts.
+If the table is not found, the menu is never Japanese, Korean or Chinese.
+
+Found on the way, in the 0.7.1 files:
+
+- Two keys of `language.json` were two neighbouring texts glued together: the end of the first (a zero byte) and the `2` at the start of the second
+  became the character `0x02`. They match nothing in the menu and were removed. `2nd header background` is an entry of its own.
+- The parser turns `<` and `>` into brackets. `tools/check_languages.py` reports them.
+- 295 texts had no German translation, about 345 were wrong or misleading.
+
+## Taking this into the source
+
+For AlexZero, or whoever has the source:
+
+1. SDK: add the case `0x14420000` with the values from `src/fw1442_offsets.S`.
+2. Fingerprint check: allow the regions 0 and 1 to be all zeros on firmware 13.00 and newer; remember that as "code hidden".
+3. With "code hidden": skip the hook at `0x6f98edb` and call `script_hook(page)` from `src/script_hook.c` after the
+   data hooks. Refuse every write and change of rights inside game code.
+4. Languages: `language_prepare()` after the fingerprint check, `language_load()` in place of reading the file, `fonts_poll()` in the
+   helper's 250 ms round. `version_poll()` next to it is not needed once the version in the image is right. In the menu's source, a font function that knows the language would replace `fonts_poll()`.
+5. Raise the version in the menu image, and take "0.7.2 by Hikaru" out of the texts for `Main Menu` and `~s~ loaded~n~Press ` in
+   `languages/`. The image checks its own hash and its credits, so nothing in it is changed here; these two are texts the menu lets
+   every language file translate.
+6. The base pin can stay a payload of its own. It has to run before the game starts. Auto-load carries the finished loader file.
+
+`PATCHES` in `build.py` lists all changed places of the loader. The original files are changed nowhere else, apart
+from the ELF headers and the added segment.

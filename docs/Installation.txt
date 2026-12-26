@@ -1,0 +1,47 @@
+Leonida Menu 0.7.2 - GTA VI PPSA01547, version 01.003.001
+Original author of the menu and the loader: AlexZero
+0.7.2 additions: Hikaru (i@rua.moe), not an official version
+
+
+ENGLISH
+1. Load ps5debug-NG: https://github.com/Pharaoh2k/ps5debug-NG/releases
+   (firmware 14.42: version 1.3.4 or newer)
+2. ONLY firmware 14.42: close the game, load LeonidaBasePin_FW14.42.elf, wait for "ARMED"
+   (or five seconds) and start the game within three minutes.
+   Needed again before every start of the game.
+   Or load LeonidaAuto_FW14.42.elf once instead of steps 2 and 3: it stays in the background and
+   loads the menu by itself whenever you start the game.
+3. Start GTA VI and load LeonidaLoader_v0.7.2.elf.
+4. In story mode: R3 + D-pad right.
+The menu follows the language of the game. To choose another one, write de, en, ja, ko, zh-Hans
+or zh-Hant into the file /data/leonida/lang/lang.txt. Japanese, Korean and Chinese work only
+when the game itself is set to that language.
+
+
+DEUTSCH
+1. Lade ps5debug-NG: https://github.com/Pharaoh2k/ps5debug-NG/releases
+   (Firmware 14.42: Version 1.3.4 oder neuer)
+2. NUR Firmware 14.42: Spiel schließen, LeonidaBasePin_FW14.42.elf laden, auf "ARMED" warten
+   (oder fünf Sekunden) und das Spiel innerhalb von drei Minuten starten.
+   Das ist vor jedem Start des Spiels nötig.
+   Oder statt Schritt 2 und 3 einmal LeonidaAuto_FW14.42.elf laden: Es bleibt im Hintergrund und
+   lädt das Menü bei jedem Start des Spiels von selbst.
+3. Starte GTA VI und lade LeonidaLoader_v0.7.2.elf.
+4. Im Story-Modus: R3 + Steuerkreuz rechts.
+Ist die Konsole auf Deutsch gestellt, ist auch das Menü deutsch; der data-Ordner wird nicht mehr
+gebraucht. Für eine andere Sprache schreibe de, en, ja, ko, zh-Hans oder zh-Hant in die Datei
+/data/leonida/lang/lang.txt. Japanisch, Koreanisch und Chinesisch gehen nur, wenn das Spiel
+selbst auf diese Sprache gestellt ist.
+
+
+简体中文
+1. 加载 ps5debug-NG：https://github.com/Pharaoh2k/ps5debug-NG/releases
+   （14.42 系统需要 1.3.4 或更新的版本）
+2. 只有 14.42 系统需要：关掉游戏，加载 LeonidaBasePin_FW14.42.elf，看到 "ARMED"
+   （或等五秒）后，三分钟内启动游戏。每次启动游戏之前都要做一次。
+   也可以只加载一次 LeonidaAuto_FW14.42.elf，代替第 2 步和第 3 步：它会留在后台，
+   之后每次启动游戏都自动挂载菜单。
+3. 启动 GTA VI，加载 LeonidaLoader_v0.7.2.elf。
+4. 在故事模式里按 R3 + 方向键右。
+菜单跟随游戏的语言。想换别的语言，就在 /data/leonida/lang/lang.txt 里写上
+de、en、ja、ko、zh-Hans 或 zh-Hant。日文、韩文和中文只有在游戏也设为同一种语言时才能用。
