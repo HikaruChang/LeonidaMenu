@@ -136,6 +136,8 @@ On a console with firmware 14.42:
 - Spawning cars while sitting in one, bodyguards (ten), zombie mode (over two minutes) and the radio wheel in a car,
   one after the other in one game. All four crashed or froze the game with 0.7.2. The build tested there still called itself
   0.7.2; since then the version text has changed, and "Master key" is kept off.
+- 0.7.4: auto-load brought the menu into the game, and switching on "Master key" no longer crashes it; the option was off again
+  afterwards.
 - With the game in Simplified Chinese and the console in Traditional Chinese the menu is Simplified Chinese and readable. The fonts
   of its default theme are replaced, also after other themes are chosen in the menu.
 - The title of the main menu shows the version. The menu's own version text is switched off.
@@ -148,7 +150,7 @@ On a console with firmware 14.42:
 
 Not yet on a console:
 
-- **this version itself.** That "Master key" stays off, and that the rest works as in 0.7.3, is tested only in the simulation.
+- cars, bodyguards, zombie mode and the radio wheel with 0.7.4 itself. Their code is the same as in the build tested above.
 - World menu, "Interiors" (load and teleport), and the list "Nearby objects" of the object menu. They use the same game function as
   "Master key" and may crash the game on 14.42, too. Save the game before you try them.
 - auto-load after waiting for longer than that, after rest mode, and the whole way from the autoload list of a payload manager
