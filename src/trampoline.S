@@ -20,6 +20,11 @@
  * the object of the wheel says that it does. Scripts run on several threads: one
  * at a time gets into the menu, the others go on without it, which is also what
  * the menu does with a second call.
+ *
+ * The menu's option "Master key (unlock doors)" crashes the game: it asks a game
+ * function about the objects around the player, and that function reads address
+ * 0x22 for one of them. The options are set on another thread, before the scripts
+ * of the frame run. So the option is switched off again before every call.
  */
         .intel_syntax noprefix
         .section .rodata.trampoline, "a"
@@ -36,12 +41,13 @@ entry:  .quad 0                         /* filled in by script_hook.c */
 original: .quad 0
 find:   .quad 0                         /* menu: the radio wheel on the game's display, 0 = none */
 data:   .quad 0                         /* game: the script object of a display element */
+key:    .quad 0                         /* menu: the switch of the option "Master key" */
         .equ BAR, 0xe2                  /* in that object: the bar is shown, 0 or 1 */
         .equ OURS, 2
         .equ CONTEXT, 0xa70cf90         /* game 01.003.001: class (function table) of the context, */
         .equ SCRIPT, 0xa70cb70          /* class of the older scripts */
         .equ HANDLER, 0x380             /* and where they keep their handler */
-        .org trampoline + 0x60
+        .org trampoline + 0x70
 tick:   push rax
         mov rax, qword ptr fs:[0]
         test rax, rax
@@ -98,6 +104,8 @@ tick:   push rax
 2:      xor ecx, ecx                    /* no wheel, or the game shows its bar */
 3:      mov [rsp + 0x80], rcx
         inc dword ptr [rip + runs]
+        mov rax, qword ptr [rip + key]
+        mov dword ptr [rax], 0
         call thunk
         mov rcx, [rsp + 0x80]
         test rcx, rcx

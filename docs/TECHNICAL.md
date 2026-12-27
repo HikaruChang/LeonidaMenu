@@ -1,4 +1,4 @@
-# How 0.7.3 works
+# How 0.7.4 works
 
 All addresses are for `LeonidaLoader_v0.7.1.patched.elf` (loader, relative to its load address) and
 PPSA01547 01.003.001 (game). The loader and the menu are by AlexZero. The base of the changes is the released file 0.7.1,
@@ -6,7 +6,7 @@ because the source is not public.
 
 ## Why 0.7.1 does not run on firmware 14.42
 
-| # | Problem | Solution in 0.7.3 |
+| # | Problem | Solution in 0.7.4 |
 |---|---|---|
 | 1 | The SDK in the loader knows firmwares up to 13.60. Its start-up returns `ENOSYS` and the loader crashes before `main`. | Kernel offsets for 14.42, `src/fw1442_offsets.S` |
 | 2 | The game is loaded at a random address; the loader and the menu use fixed addresses based on `0x400000`. | A payload sent before the game starts, `src/basepin/` |
@@ -33,7 +33,7 @@ The script that runs in a context is at +8 of the context, 0 when none does. Whe
 map (game function `0x702d6a0`), the game takes the current script of the older kind (`0xc1fda0`), and reads its handler
 without a check. In a script of the newer kind there is none: it reads address 0x380 and crashes (`0x702d7f8`).
 
-0.7.3 replaces the entry at `0xa70cb90` in the function table of the older scripts. It lies in the same data segment as
+0.7.4 replaces the entry at `0xa70cb90` in the function table of the older scripts. It lies in the same data segment as
 `0xa626ec0` and `0xa73b690`, which the loader already replaces. The function `0x710f2d0` runs one script for one frame. On a
 running game it was called about 114 times a second, for three scripts, each time with the script already set as the current one and
 with its handler in place.
@@ -62,12 +62,26 @@ object the way the menu does (menu + `0xe8f5e`, then `0x8f93cc0`), changes 0 to 
 puts 0 back afterwards, unless the game has written there. Nothing in the menu is changed. What is lost on 14.42 is the bar
 and the choice of songs in the wheel that comes with it; the radio options in the menu itself do not depend on it.
 
+#### The option "Master key" is off
+
+"Master key (unlock doors)" crashed the game 1.4 s after it was switched on, the one time it was used on 14.42. While the option is on, the menu goes through the game's
+objects (pool at `0xeab5c40`, an eighth of it per frame). For those within 25 m it asks the game function `0x6e33110` for the
+door that belongs to the object. For some object a lookup inside that function finds nothing, and it reads address 0x22
+(`0x6e331a9`). Which object that is, and whether this happens on other firmwares, is not known. All of the
+about 6000 objects looked at in a running game were of one class, so doors could not be told apart from the rest.
+
+The switch of the option is at menu + `0x19f548`. The menu sets it on another thread, at least 1 ms before the scripts of the
+frame run in all logs so far, and reads it only in its script call. The trampoline sets it to 0 before every call, so
+the search does not start. `0x6e33110` is used in two more ways, and these are left as they are: "Interiors", "Load and teleport"
+does the same search around the place for 900 frames (menu + `0x7972`), and the list "Nearby objects" asks for each object
+(menu + `0x37eae`). Neither has been tried on 14.42.
+
 As long as code is hidden, three guards refuse any write or change of rights in `0x400000`-`0x92cc000`. The loader
 looks for free space by searching for zeros, and here all of the game's code looks free.
 
 A change of rights through ps5debug can fail although the same one works at other times. This was seen once on FW 14.42,
 for memory it had just allocated. Whether ps5debug refused or the connection was lost is not known, the log of 0.7.1 does
-not tell. 0.7.1 gives up at the first failure (exit 14, nothing hooked). While code is hidden, 0.7.3 asks up to 20
+not tell. 0.7.1 gives up at the first failure (exit 14, nothing hooked). While code is hidden, 0.7.4 asks up to 20
 times, 0.1 s apart and over a new connection if necessary, and logs every failure with its kind. If the loader gives up, two empty pages stay in the game: the control page at `0x9200000000`, which the next loader uses again, and the
 page at `0x4000`, which ps5debug keeps for its next request.
 
@@ -163,7 +177,7 @@ For AlexZero, or whoever has the source:
    data hooks. Refuse every write and change of rights inside game code.
 4. Languages: `language_prepare()` after the fingerprint check, `language_load()` in place of reading the file, `fonts_poll()` in the
    helper's 250 ms round. `version_poll()` next to it is not needed once the version in the image is right. In the menu's source, a font function that knows the language would replace `fonts_poll()`.
-5. Raise the version in the menu image, and take "0.7.3 by Hikaru" out of the texts for `Main Menu` and `~s~ loaded~n~Press ` in
+5. Raise the version in the menu image, and take "0.7.4 by Hikaru" out of the texts for `Main Menu` and `~s~ loaded~n~Press ` in
    `languages/`. The image checks its own hash and its credits, so nothing in it is changed here; these two are texts the menu lets
    every language file translate.
 6. The base pin can stay a payload of its own. It has to run before the game starts. Auto-load carries the finished loader file.

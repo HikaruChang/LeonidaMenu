@@ -19,8 +19,8 @@ IMAGE, CONTROL, PAGE = 0x9200400000, 0x9200000000, 0x4000
 HEAP, ENTRY = IMAGE + 0x196ed8, IMAGE + 0x35f
 SITE, SLOT, FUNCTION = 0x6f98edb, 0xa70cb90, 0x710f2d0
 DATA_HOOKS = {0xa746878, 0xa626ec0, 0xa73b690}
-LOADED, NOTHING = 'Menu 0.7.3 by Hikaru loaded (original by AlexZero). Open: R3 + Right.', 'Menu 0.7.3 loaded, but options do nothing'
-as_before = lambda popup: popup.replace('Menu 0.7.3 by Hikaru loaded (original by AlexZero).', 'Menu v0.7.1 loaded.').replace('Menu 0.7.3 loaded, but', 'Menu v0.7.1 loaded, but')
+LOADED, NOTHING = 'Menu 0.7.4 by Hikaru loaded (original by AlexZero). Open: R3 + Right.', 'Menu 0.7.4 loaded, but options do nothing'
+as_before = lambda popup: popup.replace('Menu 0.7.4 by Hikaru loaded (original by AlexZero).', 'Menu v0.7.1 loaded.').replace('Menu 0.7.4 loaded, but', 'Menu v0.7.1 loaded, but')
 
 
 def fingerprint(i):
@@ -127,6 +127,9 @@ broken = {
         ('no lock', 'only one at a time', ('        test eax, eax\n        jnz 4f\n', '')),
         ('lock kept', 'free again', ('5:      mov dword ptr [rip + busy], 0\n', '5:\n')),
     )},
+    'Master key left on': ('must find the option Master key off', ('        mov dword ptr [rax], 0\n', '')),
+    'Master key off too late': ('must find the option Master key off', ('        mov dword ptr [rax], 0\n' + CALL, CALL + '        mov rax, qword ptr [rip + key]\n        mov dword ptr [rax], 0\n')),
+    'Master key, more than the switch': ('only its switch', ('        mov dword ptr [rax], 0\n', '        mov qword ptr [rax], 0\n')),
     'other return address': ('return address the menu looks for', ('thunk:  push rax\n', 'thunk:  nop\n        push rax\n')),
 }
 OLD = 'firmware 12000001'
@@ -217,9 +220,13 @@ check(all(i < at or i >= len(ORIGINAL) for i in changed if i > 0x8f0000), 'nothi
 # "cmp byte ptr [r12 + 0xe2], 0; jne (leave out the bar)" in front of the only place that turns it on
 MENU_CODE = 0xa6b160 + 0x1000
 for address, code_there in {0xe8f5e: '488d3d33fe0b00be9c63e9aae9dd000000', 0x1fc05: 'e854930c0031db4885c074134883c0f8b9c03cf9084889c7ffd14989c4eb03',
-                            0x20146: '4180bc24e2000000000f85a0030000', 0x20165: 'c6055c8c180001'}.items():
+                            0x20146: '4180bc24e2000000000f85a0030000', 0x20165: 'c6055c8c180001',
+                            0x784e: '833df37c190000740d833dd2f5180000'}.items():
     code_there = bytes.fromhex(code_there)
     check(new[MENU_CODE + address:][:len(code_there)] == code_there, f'the menu has the expected code at {address:#x}')
+# the menu's list of options: name, switch
+name, switch = struct.unpack_from('<2Q', new, MENU_CODE - 0x1000 + 0x116ed8)
+check(switch == 0x19f548 and new[MENU_CODE + name:].startswith(b'Master key (unlock doors)\0'), 'the switch belongs to the option "Master key (unlock doors)"')
 
 print('\n-- trampoline --')
 said = run_trampoline(code)
@@ -232,13 +239,15 @@ for name, result in results.items():
 print('\n-- FW 14.42: game code reads as zeros --')
 r = done['fw1442']
 check(any(LOADED in p for p in r.popups) and not any('nothing' in p for p in r.popups), 'popup: ' + LOADED)
-check('0.7.3 additions by Hikaru (i@rua.moe), menu v0.7.1' in r.log and 'fingerprint ok (4 regions' in r.log
+check('0.7.4 additions by Hikaru (i@rua.moe), menu v0.7.1' in r.log and 'fingerprint ok (4 regions' in r.log
       and 'the game code cannot be read here' in r.log and 'the menu runs with the scripts of the older kind' in r.log, 'the log says what happened')
 check('OPTIONS WILL DO NOTHING' not in r.log and warnings(r) == warnings(done['readable']) == 0, 'no false warning')
-check(('WRITE', SLOT, 8, struct.pack('<Q', PAGE + 0x60).hex()) in r.ops, 'the function table of the older scripts points to the trampoline')
+check(('WRITE', SLOT, 8, struct.pack('<Q', PAGE + 0x70).hex()) in r.ops, 'the function table of the older scripts points to the trampoline')
 written = bytes.fromhex(next(o[3] for o in r.ops if o[:2] == ('WRITE', PAGE)))
-check(struct.unpack_from('<4Q', written, 0x40) == (ENTRY, FUNCTION, IMAGE + 0xe8f5e, 0x8f93cc0) and written[:0x40] == code[:0x40]
-      and written[0x60:] == code[0x60:] and 'progress bar in the radio wheel stays off' in r.log, 'the trampoline knows the menu, the game function and the radio wheel')
+check(struct.unpack_from('<5Q', written, 0x40) == (ENTRY, FUNCTION, IMAGE + 0xe8f5e, 0x8f93cc0, IMAGE + 0x19f548) and written[:0x40] == code[:0x40]
+      and written[0x68:] == code[0x68:] and 'progress bar in the radio wheel stays off' in r.log and 'so does the option "Master key (unlock doors)"' in r.log,
+      'the trampoline knows the menu, the game function, the radio wheel and the option "Master key"')
+check(sum(o[1] < PAGE + len(code) and o[1] + o[2] > PAGE for o in r.ops if 'WRITE' in o[0]) == 1, 'nothing else is written over the trampoline')
 asked = next(i for i, x in enumerate(r.lines) if 'libSceSystemService' in x)
 check('console language 11 -> zh-Hans' in r.log and asked < next(i for i, x in enumerate(r.lines) if x.startswith('ALLOC')),
       'the console is asked for its language before anything in the game changes')
@@ -327,7 +336,7 @@ for name in ('version', 'version, other firmware'):
 check(switch(done['version, user']) == (1, 3), 'turned on by the user later: stays on')
 check(switch(done['version, off']) == (0, 0) and switch(done['fw1442']) == (0, 0), 'already off, or menu not ready: nothing is written')
 check(switch(done['version, one look'])[0] == 1, 'RED: with a single look the saved settings turn it on again')
-check(not any('v0.7.1' in p for r in done.values() for p in r.popups if r.box and 'by Hikaru' in r.log), 'no popup of 0.7.3 names 0.7.1')
+check(not any('v0.7.1' in p for r in done.values() for p in r.popups if r.box and 'by Hikaru' in r.log), 'no popup of 0.7.4 names 0.7.1')
 
 print('\n-- wrong game --')
 for i in range(2, 6):

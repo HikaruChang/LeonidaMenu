@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import build                                                        # noqa: E402
 
-NAME = 'LeonidaMenu_v0.7.3_PPSA01547_01.003.001'
+NAME = 'LeonidaMenu_v0.7.4_PPSA01547_01.003.001'
 
 
 def main():

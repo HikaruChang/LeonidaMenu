@@ -12,7 +12,8 @@ u64 in[16] __attribute__((aligned(16))), seen[16] __attribute__((aligned(16))), 
 u64 seen_rsp, seen_ret, seen_calls, entry_ret, entry_rsp, entry_calls, target, saved_rsp, after_rsp;
 u64 kept[6], out[2], give[2] = {0x5a5a, 0xa5a5}, xout[4] __attribute__((aligned(16))), xgive[4] __attribute__((aligned(16))) = {1, 2, 3, 4};
 uint8_t object[0x200] __attribute__((aligned(16))), *flag = object + 0xe2;
-u64 wheel, script_object, find_calls, data_calls, data_arg, find_rsp, data_rsp, menu_flag, menu_near, menu_sets;
+u64 wheel, script_object, find_calls, data_calls, data_arg, find_rsp, data_rsp, menu_flag, menu_near, menu_sets, menu_key;
+uint32_t key[3];   /* the switch of the option "Master key" is the one in the middle */
 /* call target with known registers; afterwards look at the return values and the registers a function must keep */
 __asm__(".intel_syntax noprefix\n.globl _go\n_go:\n push rbx\n push rbp\n push r12\n push r13\n push r14\n push r15\n sub rsp,24\n"
  "mov [rip+_saved_rsp],rsp\n"
@@ -25,7 +26,7 @@ __asm__(".intel_syntax noprefix\n.globl _go\n_go:\n push rbx\n push rbp\n push r
  "mov [rip+_seen_rsp],rsp\n mov rax,[rsp]\n mov [rip+_seen_ret],rax\n mov rax,[rip+_entry_calls]\n mov [rip+_seen_calls],rax\n mov rax,[rip+_give]\n mov rdx,[rip+_give+8]\n movaps xmm0,[rip+_xgive]\n movaps xmm1,[rip+_xgive+16]\n ret\n"
  /* the "menu entry": trashes everything a C function may trash */
  ".globl _menu\n_menu:\n mov rax,[rsp]\n mov [rip+_entry_ret],rax\n mov [rip+_entry_rsp],rsp\n lock inc qword ptr [rip+_entry_calls]\n"
- "mov rax,[rip+_flag]\n movzx ecx,byte ptr [rax]\n mov [rip+_menu_flag],rcx\n movzx ecx,byte ptr [rax+4]\n mov [rip+_menu_near],rcx\n mov rcx,[rip+_menu_sets]\n test ecx,ecx\n js 1f\n mov byte ptr [rax],cl\n1: mov rax,-1\n mov rdi,rax\n mov rsi,rax\n mov rdx,rax\n mov rcx,rax\n mov r8,rax\n mov r9,rax\n mov r10,rax\n mov r11,rax\n pcmpeqd xmm0,xmm0\n movaps xmm1,xmm0\n movaps xmm2,xmm0\n movaps xmm3,xmm0\n movaps xmm4,xmm0\n movaps xmm5,xmm0\n movaps xmm6,xmm0\n movaps xmm7,xmm0\n ret\n"
+ "mov rax,[rip+_flag]\n movzx ecx,byte ptr [rax]\n mov [rip+_menu_flag],rcx\n movzx ecx,byte ptr [rax+4]\n mov [rip+_menu_near],rcx\n mov ecx,[rip+_key+4]\n mov [rip+_menu_key],rcx\n mov rcx,[rip+_menu_sets]\n test ecx,ecx\n js 1f\n mov byte ptr [rax],cl\n1: mov rax,-1\n mov rdi,rax\n mov rsi,rax\n mov rdx,rax\n mov rcx,rax\n mov r8,rax\n mov r9,rax\n mov r10,rax\n mov r11,rax\n pcmpeqd xmm0,xmm0\n movaps xmm1,xmm0\n movaps xmm2,xmm0\n movaps xmm3,xmm0\n movaps xmm4,xmm0\n movaps xmm5,xmm0\n movaps xmm6,xmm0\n movaps xmm7,xmm0\n ret\n"
  /* the menu's search for the wheel and the game function that turns the result into its script object: they trash everything too */
 #define TRASH " mov rdi,-1\n mov rsi,rdi\n mov rdx,rdi\n mov rcx,rdi\n mov r8,rdi\n mov r9,rdi\n mov r10,rdi\n mov r11,rdi\n pcmpeqd xmm0,xmm0\n movaps xmm1,xmm0\n movaps xmm2,xmm0\n movaps xmm3,xmm0\n movaps xmm4,xmm0\n movaps xmm5,xmm0\n movaps xmm6,xmm0\n movaps xmm7,xmm0\n ret\n"
  ".globl _find\n_find:\n lock inc qword ptr [rip+_find_calls]\n mov [rip+_find_rsp],rsp\n mov rax,[rip+_wheel]\n" TRASH
@@ -48,7 +49,7 @@ int main(int c, char **v) {
   FILE *f = c == 2 ? fopen(v[1], "rb") : 0; if (!f) return 2;
   page = mmap(0, 0x8000, 7, MAP_PRIVATE | MAP_ANON, -1, 0); if (page == MAP_FAILED || !fread(page, 1, 0x4000, f)) return 3;
   u64 *entry = (u64 *)(page + 0x40), *original = (u64 *)(page + 0x48), *fs = (u64 *)(page + 0x3000), *block = thread_block + 64;
-  *entry = (u64)menu; *original = (u64)orig; ((u64 *)(page + 0x50))[0] = (u64)find; ((u64 *)(page + 0x50))[1] = (u64)data; menu_sets = -1; target = (u64)page + 0x60; int mode;
+  *entry = (u64)menu; *original = (u64)orig; ((u64 *)(page + 0x50))[0] = (u64)find; ((u64 *)(page + 0x50))[1] = (u64)data; ((u64 *)(page + 0x50))[2] = (u64)(key + 1); menu_sets = -1; target = (u64)page + 0x70; int mode;
   for (int i = 0; i < 16; i++) in[i] = 0x1111111111111111ull * (i + 1) ^ 0x77, xin[i] = 0x0123456789abcdefull * (i + 3);
   /* 0: no thread block, 1: no context, 2: another context, 3: nothing runs in it, 4: a newer script, 5: no handler, 6: all there */
   for (mode = 0; mode < 7; mode++) {
@@ -56,6 +57,7 @@ int main(int c, char **v) {
     context[0] = mode == 2 ? 0xa70ccf0 : 0xa70cf90; context[1] = mode == 3 ? 0 : (u64)script;
     script[0] = mode == 4 ? 0xa70cbf0 : 0xa70cb70; script[0x380 / 8] = mode == 5 ? 0 : 0x11864d9000;
     memset(seen, 0, sizeof seen); memset(xseen, 0, sizeof xseen); u64 calls = entry_calls;
+    key[0] = 7; key[1] = 1; key[2] = 9; menu_key = 5;
     go();
     CHECK(!memcmp(in, seen, 15 * 8), "registers changed");
     CHECK(!memcmp(xin, xseen, 128), "xmm registers changed");
@@ -64,6 +66,8 @@ int main(int c, char **v) {
     CHECK(!memcmp(out, give, sizeof give) && !memcmp(xout, xgive, sizeof xgive), "return values of the game function");
     CHECK(after_rsp == saved_rsp && !memcmp(kept, in + 9, sizeof kept), "stack or kept registers");
     CHECK(entry_calls == calls + (mode == 6), "menu calls");
+    CHECK(menu_key == (mode == 6 ? 0 : 5), "the menu must find the option Master key off");
+    CHECK(key[0] == 7 && key[1] == (mode != 6) && key[2] == 9, "Master key: only its switch, only before a call of the menu");
     if (mode == 6) CHECK(entry_ret == (u64)page + 7 && (entry_rsp & 15) == 8, "return address the menu looks for, or stack alignment");
   }
   /* the radio wheel. shown: the flag before, sets: what the "game" writes while the menu runs (-1: nothing) */

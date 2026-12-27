@@ -15,7 +15,7 @@
  * the menu marks something it has spawned on the map.
  *
  * The menu's progress bar in the radio wheel is kept off (see trampoline.S): with
- * it the game froze or crashed at once, every time.
+ * it the game froze or crashed at once, every time. So is the option "Master key".
  */
 #include "loader.h"
 
@@ -26,17 +26,19 @@
 #define MENU_HEAP (MENU + 0x196ed8)     /* set by the menu's first script call */
 #define FIND      (MENU + 0xe8f5e)      /* the menu's own search for the radio wheel */
 #define DATA      0x8f93cc0UL           /* and the game function it calls with the result */
+#define MASTER_KEY (MENU + 0x19f548)    /* the switch of the menu's option, 0 = off */
 #define AT_ENTRY  0x40                  /* layout of trampoline.S */
 #define AT_ORIGINAL 0x48
 #define AT_FIND   0x50
 #define AT_DATA   0x58
-#define AT_TICK   0x60
+#define AT_KEY    0x60
+#define AT_TICK   0x70
 
 HIDDEN const u8 trampoline[], trampoline_end[];
 
 /* page: the loader's trampoline page in the game. 1 = the menu gets script calls. */
 int script_hook(u64 page) {
-  u8 site[5], code[0x200], back[0x200];
+  u8 site[5], code[0x240], back[0x240];
   u64 now = 0, heap = 0;
   u32 size = trampoline_end - trampoline;
   if (!code_hidden || !page || size > sizeof code) return 0;
@@ -50,6 +52,7 @@ int script_hook(u64 page) {
   *(u64 *)(code + AT_ORIGINAL) = ORIGINAL;
   *(u64 *)(code + AT_FIND) = FIND;
   *(u64 *)(code + AT_DATA) = DATA;
+  *(u64 *)(code + AT_KEY) = MASTER_KEY;
   int differs = proc_write(game_pid, page, code, size) || proc_read(game_pid, page, back, size);
   for (u32 i = 0; i < size && !differs; i++) differs = code[i] != back[i];
   if (differs) {
@@ -66,5 +69,6 @@ int script_hook(u64 page) {
   if (heap) loader_log("script hook: the menu runs with the scripts of the older kind (%d ms)", ms);
   else loader_log("script hook: no script call yet, the menu starts with the next one");
   loader_log("script hook: the menu's progress bar in the radio wheel stays off, it crashes the game");
+  loader_log("script hook: so does the option \"Master key (unlock doors)\"");
   return 1;
 }

@@ -246,7 +246,7 @@ int diag_main(void) {
   if (lock >= 0 && call(SYS_flock, lock, 6, 0) == -EAGAIN) { popup("auto-load is already on."); return 0; }
   call(SYS_rename, (long)AUTO_LOG, (long)(AUTO_LOG ".old"), 0);
   g_log = call(SYS_open, (long)AUTO_LOG, 0x601, 0666);
-  note("auto-load 0.7.3 by Hikaru", NO_NUMBER);
+  note("auto-load 0.7.4 by Hikaru", NO_NUMBER);
   if (!g_notify) note("messages on the screen are not possible", NO_NUMBER);
 
   if (rc || !layout_ok(kd, &count)) { popup("auto-load works only on firmware 14.42. Nothing was changed."); return 1; }  /* often only in the log */
@@ -264,7 +264,7 @@ int diag_main(void) {
   running(0);
   if (g_list_error) { note("list of programs, error", -g_list_error); popup("auto-load cannot see which programs run and is off."); return 1; }
   note("programs running", g_programs);
-  popup("auto-load 0.7.3 by Hikaru is on. Start GTA VI at any time, the menu loads by itself.");
+  popup("auto-load 0.7.4 by Hikaru is on. Start GTA VI at any time, the menu loads by itself.");
   for (;;) {
     u32 pid = wait_for_gta(kd, target, got);
     if (!pid) { popup("auto-load lost its access to the kernel and is off now."); return 1; }

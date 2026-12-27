@@ -114,7 +114,7 @@ static void *server(void *arg) {
     if (h[1] == 0xbdaa0002) { u8 *d = malloc(n); mem_get(a, d, n); note_read(a, n, d); full(fd, &st, 4, 1); full(fd, d, n, 1); free(d); continue; }
     if (h[1] == 0xbdaa0003) {
       full(fd, &st, 4, 1); u8 *d = malloc(n + 1); if (full(fd, d, n, 0)) break;
-      char hex[0x401] = ""; for (u32 i = 0; i < n && i < 0x200; i++) sprintf(hex + 2 * i, "%02x", d[i]);
+      char hex[0x801] = ""; for (u32 i = 0; i < n && i < 0x400; i++) sprintf(hex + 2 * i, "%02x", d[i]);
       out("WRITE 0x%llx %u %s", a, n, hex); if (!lose || a != lose) mem_put(a, d, n); free(d); if (script_slot && a == script_slot) mem_put(menu_heap, (const u8 *)"\1\2\3\4", 4);
       full(fd, &st, 4, 1); continue;
     }
