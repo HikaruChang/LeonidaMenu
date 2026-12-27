@@ -1,9 +1,9 @@
-# Leonida Menu 0.7.2
+# Leonida Menu 0.7.3
 
 A continuation of the Leonida menu 0.7.1 for GTA VI, PPSA01547 version 01.003.001, story mode.
 
 - **Original author: AlexZero.** The Leonida menu and its loader, up to and including 0.7.1, are AlexZero's work.
-- **0.7.2 additions: Hikaru** (i@rua.moe). Firmware 14.42 and the built-in languages.
+- **Additions since 0.7.1: Hikaru** (i@rua.moe). Firmware 14.42 and the built-in languages.
 
 The original repository is gone, so this one continues from the last release. It is not an official version, and
 AlexZero is not responsible for it. See [Credits](#credits).
@@ -11,6 +11,15 @@ AlexZero is not responsible for it. See [Credits](#credits).
 [简体中文](README.zh-CN.md)
 
 ## What is new
+
+**0.7.3** fixes crashes on firmware 14.42. **If you use 0.7.2 there, please replace it.**
+
+- Spawning a car while sitting in one, bodyguards and zombie mode crashed the game.
+- Opening the radio wheel in a car froze or crashed it. The menu's progress bar in the wheel is off on 14.42 for that reason, and
+  the choice of songs in the wheel goes with it. The wheel of the game itself works, and the radio options in the menu do not
+  depend on the bar.
+
+Since 0.7.1:
 
 - **Firmware 14.42 works**, also with the game installed from the store.
 - **Load it once on 14.42.** `LeonidaAuto_FW14.42.elf` waits in the background and brings the menu into every GTA VI you start.
@@ -23,17 +32,17 @@ AlexZero is not responsible for it. See [Credits](#credits).
 Up to firmware 13.60 the loader works as in 0.7.1, apart from the languages, the new names in its
 messages and the version text. Other 14.xx firmwares are still not supported.
 
-The title of the main menu says "0.7.2 by Hikaru". The menu's own "v0.7.1" and "Made By AlexZero" stay: AlexZero protected
+The title of the main menu says "0.7.3 by Hikaru". The menu's own "v0.7.1" and "Made By AlexZero" stay: AlexZero protected
 them against changes, and that is respected here. The menu has a switch for its version, "Version text"; the loader
 turns it off at every start, and you can turn it on again. The short message in the game right after loading says
-"Leonida Menu v0.7.1 + 0.7.2 by Hikaru loaded".
+"Leonida Menu v0.7.1 + 0.7.3 by Hikaru loaded".
 
 ## Installation
 
 1. Load [ps5debug-NG](https://github.com/Pharaoh2k/ps5debug-NG/releases). Firmware 14.42 needs version 1.3.4 or newer.
 2. **Firmware 14.42 only:** with the game closed, load `LeonidaBasePin_FW14.42.elf`. When it says `ARMED`,
    start the game within three minutes. (If your payload sender shows no output, wait five seconds.)
-3. Start GTA VI and load `LeonidaLoader_v0.7.2.elf`.
+3. Start GTA VI and load `LeonidaLoader_v0.7.3.elf`.
 4. In story mode open the menu with **R3 + D-pad right**.
 
 Step 2 is needed before every start of the game on 14.42. If the menu does not come up and
@@ -117,19 +126,24 @@ must run, on Apple silicon through Rosetta 2).
 
 On a console with firmware 14.42:
 
-- Base pin, loader and script hook of 0.7.2 work: the menu opens and its options work.
+- Base pin, loader and script hook work: the menu opens and its options work.
+- Spawning cars while sitting in one, bodyguards (ten), zombie mode (over two minutes) and the radio wheel in a car,
+  one after the other in one game. All four crashed or froze the game with 0.7.2. The build tested there still called itself
+  0.7.2; only the version text has changed since.
 - With the game in Simplified Chinese and the console in Traditional Chinese the menu is Simplified Chinese and readable. The fonts
   of its default theme are replaced, also after other themes are chosen in the menu.
 - The title of the main menu shows the version. The menu's own version text is switched off.
 - Auto-load: loaded once, then the game was started three times, the last time 8 seconds after it was closed. Every time it noticed
-  GTA VI, sent the loader once, 21 seconds after the start, and the menu was there in story mode.
+  GTA VI, sent the loader once, 21 seconds after the start, and the menu was there in story mode. It also worked after an hour and
+  a half of waiting.
 - The fonts of the game in Simplified Chinese have every character of our Simplified Chinese and German texts.
   They lack 552 of the Traditional Chinese, 401 of the Japanese and 769 of the Korean ones, which is why the menu follows
   the language of the game.
 
 Not yet on a console:
 
-- auto-load after hours of waiting, after rest mode, and from the autoload list of a payload manager
+- auto-load after waiting for longer than that, after rest mode, and the whole way from the autoload list of a payload manager
+  (it does start from there)
 - trying again when ps5debug could not make memory executable. An earlier build stopped there once (exit 14, the game went on
   normally).
 - the game in Traditional Chinese, Japanese or Korean. The names of its font files for Japanese and Korean are a guess; if it is wrong,
@@ -140,7 +154,7 @@ Not yet on a console:
 
 - **AlexZero**: author of the Leonida menu and loader. The files of 0.7.1 are the base of everything here. They came without a
   license and are not part of this repository; you need your own copy to build. The languages are translations of the menu's texts.
-- **Hikaru** (i@rua.moe): 0.7.2, that is everything in this repository.
+- **Hikaru** (i@rua.moe): 0.7.2 and 0.7.3, that is everything in this repository.
 - **Pharaoh2k**: [ps5debug-NG](https://github.com/Pharaoh2k/ps5debug-NG), which the loader needs to reach the game.
 
 If you are AlexZero and want something changed here, please write to the address above.

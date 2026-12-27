@@ -1,4 +1,4 @@
-# How 0.7.2 works
+# How 0.7.3 works
 
 All addresses are for `LeonidaLoader_v0.7.1.patched.elf` (loader, relative to its load address) and
 PPSA01547 01.003.001 (game). The loader and the menu are by AlexZero. The base of the changes is the released file 0.7.1,
@@ -6,12 +6,12 @@ because the source is not public.
 
 ## Why 0.7.1 does not run on firmware 14.42
 
-| # | Problem | Solution in 0.7.2 |
+| # | Problem | Solution in 0.7.3 |
 |---|---|---|
 | 1 | The SDK in the loader knows firmwares up to 13.60. Its start-up returns `ENOSYS` and the loader crashes before `main`. | Kernel offsets for 14.42, `src/fw1442_offsets.S` |
 | 2 | The game is loaded at a random address; the loader and the menu use fixed addresses based on `0x400000`. | A payload sent before the game starts, `src/basepin/` |
 | 3 | Game code is execute-only and reads as zeros. The fingerprint check compares six regions, two of them code, and waits forever ("game is starting"). | The two code regions may be all zeros, the four data regions must still match exactly |
-| 4 | The loader hooks the call at `0x6f98edb` for the menu's script thread. It cannot be checked or replaced when code is unreadable. Without a script thread the menu never sets itself up. | A pointer in a function table is replaced instead, `src/script_hook.c` |
+| 4 | The loader hooks the call at `0x6f98edb` for the menu's script thread. It cannot be checked or replaced when code is unreadable. Without a script thread the menu never sets itself up. | A pointer in the function table of the scripts is replaced instead, `src/script_hook.c` |
 
 Everything for 3 and 4 is used only when a code region really reads as zeros **and** the firmware is 13.00 or newer.
 On older firmwares zeros still mean "the game is not loaded yet", as before. Where the code can be read, the
@@ -20,21 +20,54 @@ loader uses its own script hook.
 ### Script hook
 
 The menu's script entry (menu image + `0x35f`) finds out by itself whether it runs on a script thread and does its
-work once per frame. So any function that script threads call through a pointer in data can call it. 0.7.2 uses
-`0xa70cd90`, the entry for the function `0xfb5090` in the function table of the ordinary script thread class. It lies in the
-same data segment as `0xa626ec0` and `0xa73b690`, which the loader already replaces.
+work once per frame. The game has two kinds of scripts, and the menu needs one of the older kind. The loader's own hook
+sits in a game function that only those call.
 
-`src/trampoline.S` goes into the loader's own trampoline page. It calls the menu only when the thread has a
-current script, keeps all argument registers and always continues in the original function. The pointer is
-changed last, and only if it still has the expected value. If it cannot be changed, the loader says that the options do nothing
-instead of reporting success.
+| | older kind | newer kind |
+|---|---|---|
+| class (address of its function table) | `0xa70cb70` | `0xa70cbf0` |
+| class of the context, at `fs:[0] - 0x180` | `0xa70cf90` | `0xa70ccf0` |
+| handler, which owns what the script spawns | at +0x380 | none |
+
+The script that runs in a context is at +8 of the context, 0 when none does. When the menu marks something it has spawned on the
+map (game function `0x702d6a0`), the game takes the current script of the older kind (`0xc1fda0`), and reads its handler
+without a check. In a script of the newer kind there is none: it reads address 0x380 and crashes (`0x702d7f8`).
+
+0.7.3 replaces the entry at `0xa70cb90` in the function table of the older scripts. It lies in the same data segment as
+`0xa626ec0` and `0xa73b690`, which the loader already replaces. The function `0x710f2d0` runs one script for one frame. On a
+running game it was called about 114 times a second, for three scripts, each time with the script already set as the current one and
+with its handler in place.
+
+`src/trampoline.S` goes into the loader's own trampoline page. It calls the menu only if the context, its script and the
+handler are there and of the classes above, one thread at a time. It restores all argument registers and jumps to the
+game function, which finds the stack as its caller left it and returns straight to it. The pointer is changed last, and
+only if it still has the expected value. If it cannot be changed, the loader says that the options do nothing instead of
+reporting success.
+
+Two other places were used before: `0xa70cd90` (function `0xfb5090`) in 0.7.2, and entry 262 of the table of script
+functions at `0xe8644e8` (function `0x8aa13f0`) in a test build. Both belong to the newer scripts. The menu opens and most options work there, but spawning
+a car while sitting in one crashed the game. With `0xa70cb90` that, bodyguards and zombie mode work.
+
+#### The progress bar in the radio wheel is off
+
+With the menu's progress bar on, opening the radio wheel in a car froze or crashed the game every time. That was with the two
+earlier hooks; the bar has not been tried with the present one. The menu adds the bar to the wheel: it writes the fields of
+the wheel's script object (visible at +0xe2 and +0xe3, position +0xe4, length +0xe8, fraction +0xec) and calls the game's
+"field has changed" function `0x707b990` for each. The game handles these notices later in one of its own threads. It then either never returns from the script function behind the field, or
+does not find the object that belongs to the field and reads address 0x1c (`0x1e56f6e`). The menu's notices carry the
+whole address of the field, those of the game a small offset. Why is not known; the game's code cannot be read.
+
+The menu turns the bar on only if +0xe2 is 0, so that it does not disturb a bar of the game. The trampoline finds the
+object the way the menu does (menu + `0xe8f5e`, then `0x8f93cc0`), changes 0 to 2 for the time of the menu's call and
+puts 0 back afterwards, unless the game has written there. Nothing in the menu is changed. What is lost on 14.42 is the bar
+and the choice of songs in the wheel that comes with it; the radio options in the menu itself do not depend on it.
 
 As long as code is hidden, three guards refuse any write or change of rights in `0x400000`-`0x92cc000`. The loader
 looks for free space by searching for zeros, and here all of the game's code looks free.
 
 A change of rights through ps5debug can fail although the same one works at other times. This was seen once on FW 14.42,
 for memory it had just allocated. Whether ps5debug refused or the connection was lost is not known, the log of 0.7.1 does
-not tell. 0.7.1 gives up at the first failure (exit 14, nothing hooked). While code is hidden, 0.7.2 asks up to 20
+not tell. 0.7.1 gives up at the first failure (exit 14, nothing hooked). While code is hidden, 0.7.3 asks up to 20
 times, 0.1 s apart and over a new connection if necessary, and logs every failure with its kind. If the loader gives up, two empty pages stay in the game: the control page at `0x9200000000`, which the next loader uses again, and the
 page at `0x4000`, which ps5debug keeps for its next request.
 
@@ -130,7 +163,7 @@ For AlexZero, or whoever has the source:
    data hooks. Refuse every write and change of rights inside game code.
 4. Languages: `language_prepare()` after the fingerprint check, `language_load()` in place of reading the file, `fonts_poll()` in the
    helper's 250 ms round. `version_poll()` next to it is not needed once the version in the image is right. In the menu's source, a font function that knows the language would replace `fonts_poll()`.
-5. Raise the version in the menu image, and take "0.7.2 by Hikaru" out of the texts for `Main Menu` and `~s~ loaded~n~Press ` in
+5. Raise the version in the menu image, and take "0.7.3 by Hikaru" out of the texts for `Main Menu` and `~s~ loaded~n~Press ` in
    `languages/`. The image checks its own hash and its credits, so nothing in it is changed here; these two are texts the menu lets
    every language file translate.
 6. The base pin can stay a payload of its own. It has to run before the game starts. Auto-load carries the finished loader file.

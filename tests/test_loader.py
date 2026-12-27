@@ -17,10 +17,10 @@ from common import B, LIBRARIES, ORIGINAL, ROOT, WORK, Run, check, compile_simul
 CODE_LO, CODE_HI = 0x400000, 0x92cc000
 IMAGE, CONTROL, PAGE = 0x9200400000, 0x9200000000, 0x4000
 HEAP, ENTRY = IMAGE + 0x196ed8, IMAGE + 0x35f
-SITE, SLOT, FUNCTION = 0x6f98edb, 0xa70cd90, 0xfb5090
+SITE, SLOT, FUNCTION = 0x6f98edb, 0xa70cb90, 0x710f2d0
 DATA_HOOKS = {0xa746878, 0xa626ec0, 0xa73b690}
-LOADED, NOTHING = 'Menu 0.7.2 by Hikaru loaded (original by AlexZero). Open: R3 + Right.', 'Menu 0.7.2 loaded, but options do nothing'
-as_before = lambda popup: popup.replace('Menu 0.7.2 by Hikaru loaded (original by AlexZero).', 'Menu v0.7.1 loaded.').replace('Menu 0.7.2 loaded, but', 'Menu v0.7.1 loaded, but')
+LOADED, NOTHING = 'Menu 0.7.3 by Hikaru loaded (original by AlexZero). Open: R3 + Right.', 'Menu 0.7.3 loaded, but options do nothing'
+as_before = lambda popup: popup.replace('Menu 0.7.3 by Hikaru loaded (original by AlexZero).', 'Menu v0.7.1 loaded.').replace('Menu 0.7.3 loaded, but', 'Menu v0.7.1 loaded, but')
 
 
 def fingerprint(i):
@@ -53,13 +53,16 @@ def game(changes=None, *more, hidden=True):
         'language 11', *more]) + '\n'
 
 
-def variant(name, file, old, new, patches=B.PATCHES):
-    """A build with one change in src/."""
+def variant(name, file, *changes):
+    """A copy of src/ with changes in one file: old, new or several (old, new)."""
+    if isinstance(changes[0], str): changes = [changes]
     source = WORK / name.replace(' ', '-')
     shutil.copytree(ROOT / 'src', source)
     text = (source / file).read_text()
-    assert text.count(old) == 1, name
-    (source / file).write_text(text.replace(old, new))
+    for old, new in changes:
+        assert text.count(old) == 1, name
+        text = text.replace(old, new)
+    (source / file).write_text(text)
     return source
 
 
@@ -68,27 +71,63 @@ def trampoline(source=ROOT / 'src'):
     return module[symbols['trampoline'] - B.MODULE:symbols['trampoline_end'] - B.MODULE], symbols
 
 
+def only_trampoline(source):
+    """The same bytes as trampoline() without building the rest: for the broken variants."""
+    with tempfile.TemporaryDirectory(dir=WORK) as folder:
+        objects = B.compile_files(Path(folder), [source / 'trampoline.S'])
+        subprocess.run([B.tool('llvm-objcopy'), '-O', 'binary', '-j', '.rodata.trampoline', objects[0], f'{folder}/code'], check=True)
+        return Path(folder, 'code').read_bytes()
+
+
 def run_trampoline(code):
-    """fs:[0] cannot be used on a Mac: read the thread block from page + 0x3000."""
+    """fs:[0] cannot be used on a Mac: read the thread block from page + 0x3000. Rosetta cannot
+    run code from a page that several threads write to: the lock moves up by one page, too."""
     fs = bytes.fromhex('64488b042500000000')
     assert code.count(fs) == 1
     at = code.index(fs)
     code = code.replace(fs, b'\x48\x8b\x05' + struct.pack('<i', 0x3000 - at - 7) + b'\x90\x90')
+    for access in (b'\x87\x05', b'\xc7\x05', b'\xff\x05'):     # xchg [busy], eax; mov dword ptr [busy], 0; inc dword ptr [runs]
+        for m in re.finditer(re.escape(access) + b'(....)', code, re.S):
+            code = code[:m.start(1)] + struct.pack('<i', struct.unpack('<i', m[1])[0] + 0x4000) + code[m.end(1):]
     path = Path(tempfile.mkdtemp(dir=WORK)) / 'code'
     path.write_bytes(code.ljust(0x4000, b'\0'))
-    return subprocess.run([WORK / 'trampoline', path], capture_output=True, text=True, timeout=60).returncode
+    return subprocess.run([WORK / 'trampoline', path], capture_output=True, text=True, timeout=60).stdout
 
 
 without = lambda *names: [p for p in B.PATCHES if p[3] not in names]
 subprocess.run(['clang', '-arch', 'x86_64', '-O1', str(ROOT / 'tests/trampoline.c'), '-o', str(WORK / 'trampoline')], check=True)
 compile_simulator()
 (code, symbols), new = trampoline(), B.build_loader(ORIGINAL)
+CALL, JUMP = '        call thunk\n', '        jmp qword ptr [rip + original]\n'
+# one mistake each, and what the native test has to say about it
 broken = {
-    'rsi not restored': ('        pop rdx\n        pop rsi\n', '        pop rdx\n        add rsp, 8\n'),
-    'xmm3 lost': ('        movaps xmm3, [rsp + 0x30]\n', ''),
-    'stack not aligned': ('        call thunk\n', '        push rax\n        call thunk\n        pop rax\n'),
-    'script not checked': ('        cmp qword ptr [rax - 0x180], 0\n        je 1f\n', ''),
-    'other return address': ('thunk:  push rax\n', 'thunk:  nop\n        push rax\n'),
+    'game function first': ('must come before the game function', (CALL, ''), (JUMP, '        call qword ptr [rip + original]\n        push rax\n        push rax\n        call thunk\n        pop rax\n        pop rax\n        ret\n')),
+    'called, not jumped to': ("its caller's stack", (JUMP, '        call qword ptr [rip + original]\n        ret\n')),
+    **{f'{x} lost': ('registers changed', (f'        pop {x}\n', '        pop rax\n')) for x in ('rdi', 'rsi', 'rdx', 'rcx', 'r8', 'r9', 'r10', 'r11')},
+    'rax lost': ('registers changed', ('1:      pop rax\n', '1:      add rsp, 8\n')),
+    **{f'xmm{i} lost': ('xmm registers changed', (f'        movaps xmm{i}, [rsp' + (f' + {16 * i:#x}' if i else '') + ']\n', '')) for i in range(8)},
+    'stack not aligned': ('stack alignment', (CALL, '        push rax\n        call thunk\n        pop rax\n')),
+    # without the check of an address the test itself crashes: no output at all
+    'thread not checked': ('', ('        test rax, rax\n        jz 1f\n        mov rax, qword ptr [rax - 0x180]\n', '        mov rax, qword ptr [rax - 0x180]\n')),
+    'context not checked': ('', ('        test rax, rax\n        jz 1f\n        cmp qword ptr [rax], CONTEXT\n', '        cmp qword ptr [rax], CONTEXT\n')),
+    'script not checked': ('', ('        test rax, rax\n        jz 1f\n        cmp qword ptr [rax], SCRIPT\n', '        cmp qword ptr [rax], SCRIPT\n')),
+    'kind of context not checked': ('menu calls', ('        cmp qword ptr [rax], CONTEXT\n        jne 1f\n', '')),
+    'kind of script not checked': ('menu calls', ('        cmp qword ptr [rax], SCRIPT\n        jne 1f\n', '')),
+    'handler not checked': ('menu calls', ('        cmp qword ptr [rax + HANDLER], 0\n        je 1f\n', '')),
+    **{f'{name}, bar': (what, *changes) for name, what, *changes in (
+        ('not kept off', 'must see the bar as taken', ('        lock cmpxchg byte ptr [rcx], dl\n        je 3f\n', '')),
+        ('not put back', 'must be 0 again', ('        jz 5f\n', '        jmp 5f\n')),
+        ('put back at once', 'must see the bar as taken', ('3:      mov [rsp + 0x80], rcx\n', '3:      mov [rsp + 0x80], rcx\n        test rcx, rcx\n        jz 6f\n        mov byte ptr [rcx], 0\n6:\n')),
+        ('the game\'s taken away', "the game's own bar must stay", ('        je 3f\n', '        jmp 3f\n'), ('        mov eax, OURS                   /*', '        movzx eax, byte ptr [rcx]       /*')),
+        ('put back over the game\'s', 'turned on meanwhile', ('        mov eax, OURS                   /*', '        movzx eax, byte ptr [rcx]       /*')),
+        ('no object, not checked', 'must see the bar as taken', ('        jae 2f\n', '        jmp 2f\n')),
+        ('alignment not checked', 'address not aligned', ('        test al, 7\n        jnz 2f\n', '')),
+        ('wrong field', 'must see the bar as taken', ('.equ BAR, 0xe2', '.equ BAR, 0xe3')),
+        ('wrong argument', 'argument or stack', ('[rax - 8]', '[rax]')),
+        ('no lock', 'only one at a time', ('        test eax, eax\n        jnz 4f\n', '')),
+        ('lock kept', 'free again', ('5:      mov dword ptr [rip + busy], 0\n', '5:\n')),
+    )},
+    'other return address': ('return address the menu looks for', ('thunk:  push rax\n', 'thunk:  nop\n        push rax\n')),
 }
 OLD = 'firmware 12000001'
 SCRIPT = f'script {SLOT:x} {HEAP:x}'
@@ -100,6 +139,7 @@ jobs = {
     'fw1442': (new, game(None, SCRIPT)),
     'no script': (new, game()),
     'slot taken': (new, game(None, SCRIPT, quad(SLOT, 0x9200612345))),
+    'slot not checked': (B.build_loader(ORIGINAL, source=variant('slot not checked', 'script_hook.c', ' || now != ORIGINAL', '')), game(None, SCRIPT, quad(SLOT, 0x9200612345))),
     'page lost': (new, game(None, SCRIPT, f'lose {PAGE:x}')),
     'slot lost': (new, game(None, SCRIPT, f'lose {SLOT:x}')),
     'readable': (new, game(None, OLD, hidden=False)), 'readable 0.7.1': (ORIGINAL, game(None, OLD, hidden=False)),
@@ -154,7 +194,7 @@ for i in range(2, 6):
 for i in range(2):
     jobs['flip', i] = new, game({i: flip(fingerprint(i)[1])})
 with ThreadPoolExecutor(12) as pool:
-    results = {k: pool.submit(run_trampoline, trampoline(variant(k, 'trampoline.S', *v))[0]) for k, v in broken.items()}
+    results = {k: pool.submit(lambda k, v: run_trampoline(only_trampoline(variant(k, 'trampoline.S', *v[1:]))), k, v) for k, v in broken.items()}
     done = dict(zip(jobs, pool.map(lambda j: Run(*j), jobs.values())))
 in_code = lambda r: [o for o in r.ops if o[0] != 'ALLOC' and o[1] < CODE_HI and o[1] + o[2] > CODE_LO]
 writes = lambda r: {o[1] for o in r.ops if o[0] == 'WRITE'}
@@ -170,22 +210,35 @@ patched = [(B.OFFSET + a, B.OFFSET + a + len(bytes.fromhex(old))) for a, old, *_
 header = [(40, 48), (56, 58), (60, 62), (64 + 56 * 4, 64 + 56 * 5)]
 changed = [i for i in range(len(ORIGINAL)) if new[i] != ORIGINAL[i]]
 check(all(any(a <= i < b for a, b in patched + header) for i in changed), f'the original bytes changed only at the {len(patched)} listed places and in the header')
-menu = (ROOT.parent / 'embedded-menu.elf')
 at = ORIGINAL.index(b'\x7fELF', 4)
 check(all(i < at or i >= len(ORIGINAL) for i in changed if i > 0x8f0000), 'nothing behind the loader\'s own code changed, so the menu image is untouched')
 
+# what the trampoline relies on: the search for the wheel, how its result is used, and
+# "cmp byte ptr [r12 + 0xe2], 0; jne (leave out the bar)" in front of the only place that turns it on
+MENU_CODE = 0xa6b160 + 0x1000
+for address, code_there in {0xe8f5e: '488d3d33fe0b00be9c63e9aae9dd000000', 0x1fc05: 'e854930c0031db4885c074134883c0f8b9c03cf9084889c7ffd14989c4eb03',
+                            0x20146: '4180bc24e2000000000f85a0030000', 0x20165: 'c6055c8c180001'}.items():
+    code_there = bytes.fromhex(code_there)
+    check(new[MENU_CODE + address:][:len(code_there)] == code_there, f'the menu has the expected code at {address:#x}')
+
 print('\n-- trampoline --')
-check(run_trampoline(code) == 0, 'registers, stack and arguments survive; the menu is called only on script threads')
+said = run_trampoline(code)
+check(only_trampoline(ROOT / 'src') == code, 'the broken variants below are built like the real one')
+check(said == 'PASS\n', 'the menu comes first and only in a script of the older kind that has a handler, then the game function with its arguments, stack and caller unchanged ' + said.strip())
 for name, result in results.items():
-    check(result.result() == 1, f'RED: noticed: {name}')
+    said = result.result()
+    check((said.endswith('FAILED\n') and broken[name][0] in said) if broken[name][0] else said == '', f'RED: noticed: {name}')
 
 print('\n-- FW 14.42: game code reads as zeros --')
 r = done['fw1442']
 check(any(LOADED in p for p in r.popups) and not any('nothing' in p for p in r.popups), 'popup: ' + LOADED)
-check('0.7.2 additions by Hikaru (i@rua.moe), menu v0.7.1' in r.log and 'fingerprint ok (4 regions' in r.log
-      and 'the game code cannot be read here' in r.log and 'runs on a script thread' in r.log, 'the log says what happened')
+check('0.7.3 additions by Hikaru (i@rua.moe), menu v0.7.1' in r.log and 'fingerprint ok (4 regions' in r.log
+      and 'the game code cannot be read here' in r.log and 'the menu runs with the scripts of the older kind' in r.log, 'the log says what happened')
 check('OPTIONS WILL DO NOTHING' not in r.log and warnings(r) == warnings(done['readable']) == 0, 'no false warning')
-check(('WRITE', SLOT, 8, struct.pack('<Q', PAGE + 0x60).hex()) in r.ops, 'the function table points to the trampoline')
+check(('WRITE', SLOT, 8, struct.pack('<Q', PAGE + 0x60).hex()) in r.ops, 'the function table of the older scripts points to the trampoline')
+written = bytes.fromhex(next(o[3] for o in r.ops if o[:2] == ('WRITE', PAGE)))
+check(struct.unpack_from('<4Q', written, 0x40) == (ENTRY, FUNCTION, IMAGE + 0xe8f5e, 0x8f93cc0) and written[:0x40] == code[:0x40]
+      and written[0x60:] == code[0x60:] and 'progress bar in the radio wheel stays off' in r.log, 'the trampoline knows the menu, the game function and the radio wheel')
 asked = next(i for i, x in enumerate(r.lines) if 'libSceSystemService' in x)
 check('console language 11 -> zh-Hans' in r.log and asked < next(i for i, x in enumerate(r.lines) if x.startswith('ALLOC')),
       'the console is asked for its language before anything in the game changes')
@@ -199,7 +252,8 @@ check(LOADED in ' '.join(done['no script'].popups) and 'no script call yet' in d
 for name, text in {'slot taken': 'holds 0x9200612345', 'page lost': 'could not write the trampoline', 'slot lost': 'FAILED'}.items():
     r = done[name]
     check(text in r.log and any(NOTHING in p for p in r.popups) and warnings(r) == 1, f'{name}: reported, not shown as working')
-check(SLOT not in writes(done['slot taken']) and SLOT not in writes(done['page lost']), 'slot taken or page lost: the pointer is not touched')
+check(all(SLOT not in writes(done[k]) for k in ('slot taken', 'page lost')), 'slot taken or page lost: the pointer is not touched')
+check(any(o[1] == SLOT for o in done['slot not checked'].ops), 'RED: without the check of the pointer it is replaced all the same')
 check([o[3] for o in done['slot lost'].ops if o[1] == SLOT][-1] == struct.pack('<Q', FUNCTION).hex(), 'slot lost: the original pointer is put back')
 r = done['not executable']
 check(r.end == 'END exit 14' and not writes(r) & (DATA_HOOKS | {SLOT}), 'memory without execute right: nothing is hooked')
@@ -273,7 +327,7 @@ for name in ('version', 'version, other firmware'):
 check(switch(done['version, user']) == (1, 3), 'turned on by the user later: stays on')
 check(switch(done['version, off']) == (0, 0) and switch(done['fw1442']) == (0, 0), 'already off, or menu not ready: nothing is written')
 check(switch(done['version, one look'])[0] == 1, 'RED: with a single look the saved settings turn it on again')
-check(not any('v0.7.1' in p for r in done.values() for p in r.popups if r.box and 'by Hikaru' in r.log), 'no popup of 0.7.2 names 0.7.1')
+check(not any('v0.7.1' in p for r in done.values() for p in r.popups if r.box and 'by Hikaru' in r.log), 'no popup of 0.7.3 names 0.7.1')
 
 print('\n-- wrong game --')
 for i in range(2, 6):
