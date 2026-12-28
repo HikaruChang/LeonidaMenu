@@ -79,7 +79,7 @@ order = [[k for k in json.loads((ROOT / f'languages/{c}.json').read_text()) if n
          for c in (*B.LANGUAGES, 'template') if c != 'en']
 check(all(o == order[0] for o in order), f'all files have the same {len(order[0])} keys in the same order')
 AFTER_LOADING = '~s~ loaded~n~Press '
-check(all(texts(code)['Main Menu'].endswith(' - 0.7.4 by Hikaru') and texts(code)[AFTER_LOADING].startswith('~s~ + 0.7.4 by Hikaru ')
+check(all(texts(code)['Main Menu'].endswith(' - 0.7.1+fix4 by Hikaru') and texts(code)[AFTER_LOADING].startswith('~s~+fix4 by Hikaru ')
           for code in B.LANGUAGES) and list(texts('en')) == ['Main Menu', AFTER_LOADING] and {'Main Menu', AFTER_LOADING} <= set(order[0]),
       'the title of the main menu and the message after loading tell the version in every language, English changes nothing else')
 MENU_IMAGE = slice(0xa6b160, 0xa6b160 + 1671624)

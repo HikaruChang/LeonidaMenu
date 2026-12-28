@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Build the 0.7.4 payloads from the original LeonidaLoader_v0.7.1.patched.elf.
+"""Build the 0.7.1+fix4 payloads from the original LeonidaLoader_v0.7.1.patched.elf.
 Additions since 0.7.1: Hikaru (i@rua.moe)
 
   python3 build.py path/to/LeonidaLoader_v0.7.1.patched.elf [-o folder]
 
-  LeonidaLoader_v0.7.4.elf     the loader
-  LeonidaBasePin_FW14.42.elf   FW 14.42 only, sent before the game is started
-  LeonidaAuto_FW14.42.elf      FW 14.42 only, both in one: sent once, stays in the background
+  LeonidaLoader_v0.7.1_fix4.elf the loader
+  LeonidaBasePin_FW14.42.elf    FW 14.42 only, sent before the game is started
+  LeonidaAuto_FW14.42.elf       FW 14.42 only, both in one: sent once, stays in the background
 
 Needs Python 3.9+, clang, llvm-readelf and ld.lld (LLVM 15 or newer; set LLVM to
 their folder if they are not in PATH). Nothing is sent to a console.
@@ -14,7 +14,7 @@ their folder if they are not in PATH). Nothing is sent to a console.
 The new code (src/) and the languages are added as one more segment; the places
 in PATCHES jump to it. The embedded menu image is not changed: it checks its own
 hash, so its own "v0.7.1" and credits stay. The title of the main menu is a text
-that can be translated, as is the message after loading: the languages add "0.7.4 by Hikaru".
+that can be translated, as is the message after loading: the languages add "0.7.1+fix4 by Hikaru".
 """
 import argparse
 import hashlib
@@ -255,7 +255,7 @@ def build_auto(loader, source=ROOT / 'src', more=()):
 
 def build_all(original):
     loader = build_loader(original)
-    return {'LeonidaLoader_v0.7.4.elf': loader, 'LeonidaBasePin_FW14.42.elf': build_basepin(original),
+    return {'LeonidaLoader_v0.7.1_fix4.elf': loader, 'LeonidaBasePin_FW14.42.elf': build_basepin(original),
             'LeonidaAuto_FW14.42.elf': build_auto(loader)}
 
 

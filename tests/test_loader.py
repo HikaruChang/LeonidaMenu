@@ -19,8 +19,8 @@ IMAGE, CONTROL, PAGE = 0x9200400000, 0x9200000000, 0x4000
 HEAP, ENTRY = IMAGE + 0x196ed8, IMAGE + 0x35f
 SITE, SLOT, FUNCTION = 0x6f98edb, 0xa70cb90, 0x710f2d0
 DATA_HOOKS = {0xa746878, 0xa626ec0, 0xa73b690}
-LOADED, NOTHING = 'Menu 0.7.4 by Hikaru loaded (original by AlexZero). Open: R3 + Right.', 'Menu 0.7.4 loaded, but options do nothing'
-as_before = lambda popup: popup.replace('Menu 0.7.4 by Hikaru loaded (original by AlexZero).', 'Menu v0.7.1 loaded.').replace('Menu 0.7.4 loaded, but', 'Menu v0.7.1 loaded, but')
+LOADED, NOTHING = 'Menu 0.7.1+fix4 by Hikaru loaded (original by AlexZero). Open: R3 + Right.', 'Menu 0.7.1+fix4 loaded, but options do nothing'
+as_before = lambda popup: popup.replace('Menu 0.7.1+fix4 by Hikaru loaded (original by AlexZero).', 'Menu v0.7.1 loaded.').replace('Menu 0.7.1+fix4 loaded, but', 'Menu v0.7.1 loaded, but')
 
 
 def fingerprint(i):
@@ -239,7 +239,7 @@ for name, result in results.items():
 print('\n-- FW 14.42: game code reads as zeros --')
 r = done['fw1442']
 check(any(LOADED in p for p in r.popups) and not any('nothing' in p for p in r.popups), 'popup: ' + LOADED)
-check('0.7.4 additions by Hikaru (i@rua.moe), menu v0.7.1' in r.log and 'fingerprint ok (4 regions' in r.log
+check('0.7.1+fix4 additions by Hikaru (i@rua.moe), menu v0.7.1' in r.log and 'fingerprint ok (4 regions' in r.log
       and 'the game code cannot be read here' in r.log and 'the menu runs with the scripts of the older kind' in r.log, 'the log says what happened')
 check('OPTIONS WILL DO NOTHING' not in r.log and warnings(r) == warnings(done['readable']) == 0, 'no false warning')
 check(('WRITE', SLOT, 8, struct.pack('<Q', PAGE + 0x70).hex()) in r.ops, 'the function table of the older scripts points to the trampoline')
@@ -336,7 +336,7 @@ for name in ('version', 'version, other firmware'):
 check(switch(done['version, user']) == (1, 3), 'turned on by the user later: stays on')
 check(switch(done['version, off']) == (0, 0) and switch(done['fw1442']) == (0, 0), 'already off, or menu not ready: nothing is written')
 check(switch(done['version, one look'])[0] == 1, 'RED: with a single look the saved settings turn it on again')
-check(not any('v0.7.1' in p for r in done.values() for p in r.popups if r.box and 'by Hikaru' in r.log), 'no popup of 0.7.4 names 0.7.1')
+check(not any('v0.7.1' in p for r in done.values() for p in r.popups if r.box and 'by Hikaru' in r.log), 'no popup gives only the version of the menu image')
 
 print('\n-- wrong game --')
 for i in range(2, 6):

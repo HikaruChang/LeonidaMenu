@@ -1,4 +1,4 @@
-# Leonida Menu 0.7.4
+# Leonida Menu 0.7.1+fix4
 
 A continuation of the Leonida menu 0.7.1 for GTA VI, PPSA01547 version 01.003.001, story mode.
 
@@ -10,22 +10,40 @@ AlexZero is not responsible for it. See [Credits](#credits).
 
 [简体中文](README.zh-CN.md)
 
+## Version numbers
+
+The version now starts with the number of the original: **0.7.1+fix4** is AlexZero's 0.7.1 with the fourth set of additions from
+this repository. The earlier ones were released as 0.7.2, 0.7.3 and 0.7.4. Those numbers looked like new versions by AlexZero,
+which they are not, and they would clash with the real ones if AlexZero ever continues.
+
+| Released as | In the new numbering |
+|---|---|
+| 0.7.2 | 0.7.1+fix1 |
+| 0.7.3 | 0.7.1+fix2 |
+| 0.7.4 | 0.7.1+fix3 |
+| **0.7.1+fix4** | **0.7.1+fix4** |
+
+So 0.7.1+fix4 is **newer** than 0.7.4, although the number looks smaller. The three old releases keep their names, tags and files, so
+that links to them go on working. In file names the version is written `v0.7.1_fix4`.
+
 ## What is new
 
-**0.7.4** stops one more crash on firmware 14.42. **If you use 0.7.2 or 0.7.3 there, please replace it.**
+**0.7.1+fix4** changes only the version number, see above. It does the same as 0.7.4, so there is no need to replace 0.7.4.
+
+**0.7.4** (fix3) stopped one more crash on firmware 14.42. **If you use 0.7.2 or 0.7.3 there, please replace it.**
 
 - World menu, "Master key (unlock doors)": switching it on crashed the game. On 14.42 the option now goes back to off by itself
   and does nothing. This keeps the game running; the option itself is not repaired.
 - The Chinese name of that option said car doors. It is about the doors of buildings.
 
-**0.7.3** fixed these crashes on firmware 14.42:
+**0.7.3** (fix2) fixed these crashes on firmware 14.42:
 
 - Spawning a car while sitting in one, bodyguards and zombie mode crashed the game.
 - Opening the radio wheel in a car froze or crashed it. The menu's progress bar in the wheel is off on 14.42 for that reason, and
   the choice of songs in the wheel goes with it. The wheel of the game itself works, and the radio options in the menu do not
   depend on the bar.
 
-Since 0.7.1:
+**0.7.2** (fix1), compared with the original 0.7.1:
 
 - **Firmware 14.42 works**, also with the game installed from the store.
 - **Load it once on 14.42.** `LeonidaAuto_FW14.42.elf` waits in the background and brings the menu into every GTA VI you start.
@@ -38,17 +56,17 @@ Since 0.7.1:
 Up to firmware 13.60 the loader works as in 0.7.1, apart from the languages, the new names in its
 messages and the version text. Other 14.xx firmwares are still not supported.
 
-The title of the main menu says "0.7.4 by Hikaru". The menu's own "v0.7.1" and "Made By AlexZero" stay: AlexZero protected
+The title of the main menu says "0.7.1+fix4 by Hikaru". The menu's own "v0.7.1" and "Made By AlexZero" stay: AlexZero protected
 them against changes, and that is respected here. The menu has a switch for its version, "Version text"; the loader
 turns it off at every start, and you can turn it on again. The short message in the game right after loading says
-"Leonida Menu v0.7.1 + 0.7.4 by Hikaru loaded".
+"Leonida Menu v0.7.1+fix4 by Hikaru loaded".
 
 ## Installation
 
 1. Load [ps5debug-NG](https://github.com/Pharaoh2k/ps5debug-NG/releases). Firmware 14.42 needs version 1.3.4 or newer.
 2. **Firmware 14.42 only:** with the game closed, load `LeonidaBasePin_FW14.42.elf`. When it says `ARMED`,
    start the game within three minutes. (If your payload sender shows no output, wait five seconds.)
-3. Start GTA VI and load `LeonidaLoader_v0.7.4.elf`.
+3. Start GTA VI and load `LeonidaLoader_v0.7.1_fix4.elf`.
 4. In story mode open the menu with **R3 + D-pad right**.
 
 Step 2 is needed before every start of the game on 14.42. If the menu does not come up and
@@ -150,6 +168,7 @@ On a console with firmware 14.42:
 
 Not yet on a console:
 
+- 0.7.1+fix4 itself. It differs from 0.7.4 only in the version texts.
 - cars, bodyguards, zombie mode and the radio wheel with 0.7.4 itself. Their code is the same as in the build tested above.
 - World menu, "Interiors" (load and teleport), and the list "Nearby objects" of the object menu. They use the same game function as
   "Master key" and may crash the game on 14.42, too. Save the game before you try them.
@@ -165,7 +184,7 @@ Not yet on a console:
 
 - **AlexZero**: author of the Leonida menu and loader. The files of 0.7.1 are the base of everything here. They came without a
   license and are not part of this repository; you need your own copy to build. The languages are translations of the menu's texts.
-- **Hikaru** (i@rua.moe): 0.7.2 to 0.7.4, that is everything in this repository.
+- **Hikaru** (i@rua.moe): the additions, fix1 to fix4, that is everything in this repository.
 - **Pharaoh2k**: [ps5debug-NG](https://github.com/Pharaoh2k/ps5debug-NG), which the loader needs to reach the game.
 
 If you are AlexZero and want something changed here, please write to the address above.

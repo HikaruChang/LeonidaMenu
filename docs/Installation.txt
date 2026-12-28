@@ -1,6 +1,7 @@
-Leonida Menu 0.7.4 - GTA VI PPSA01547, version 01.003.001
+Leonida Menu 0.7.1+fix4 - GTA VI PPSA01547, version 01.003.001
 Original author of the menu and the loader: AlexZero
 Additions since 0.7.1: Hikaru (i@rua.moe), not an official version
+0.7.1+fix4 means: 0.7.1 by AlexZero, with the 4th set of additions. 0.7.2, 0.7.3 and 0.7.4 were the first three.
 
 
 ENGLISH
@@ -11,7 +12,7 @@ ENGLISH
    Needed again before every start of the game.
    Or load LeonidaAuto_FW14.42.elf once instead of steps 2 and 3: it stays in the background and
    loads the menu by itself whenever you start the game.
-3. Start GTA VI and load LeonidaLoader_v0.7.4.elf.
+3. Start GTA VI and load LeonidaLoader_v0.7.1_fix4.elf.
 4. In story mode: R3 + D-pad right.
 The menu follows the language of the game. To choose another one, write de, en, ja, ko, zh-Hans
 or zh-Hant into the file /data/leonida/lang/lang.txt. Japanese, Korean and Chinese work only
@@ -26,7 +27,7 @@ DEUTSCH
    Das ist vor jedem Start des Spiels nötig.
    Oder statt Schritt 2 und 3 einmal LeonidaAuto_FW14.42.elf laden: Es bleibt im Hintergrund und
    lädt das Menü bei jedem Start des Spiels von selbst.
-3. Starte GTA VI und lade LeonidaLoader_v0.7.4.elf.
+3. Starte GTA VI und lade LeonidaLoader_v0.7.1_fix4.elf.
 4. Im Story-Modus: R3 + Steuerkreuz rechts.
 Ist die Konsole auf Deutsch gestellt, ist auch das Menü deutsch; der data-Ordner wird nicht mehr
 gebraucht. Für eine andere Sprache schreibe de, en, ja, ko, zh-Hans oder zh-Hant in die Datei
@@ -41,7 +42,7 @@ selbst auf diese Sprache gestellt ist.
    （或等五秒）后，三分钟内启动游戏。每次启动游戏之前都要做一次。
    也可以只加载一次 LeonidaAuto_FW14.42.elf，代替第 2 步和第 3 步：它会留在后台，
    之后每次启动游戏都自动挂载菜单。
-3. 启动 GTA VI，加载 LeonidaLoader_v0.7.4.elf。
+3. 启动 GTA VI，加载 LeonidaLoader_v0.7.1_fix4.elf。
 4. 在故事模式里按 R3 + 方向键右。
 菜单跟随游戏的语言。想换别的语言，就在 /data/leonida/lang/lang.txt 里写上
 de、en、ja、ko、zh-Hans 或 zh-Hant。日文、韩文和中文只有在游戏也设为同一种语言时才能用。

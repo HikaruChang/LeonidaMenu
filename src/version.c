@@ -2,7 +2,7 @@
  *
  * The number is part of the menu image, which checks itself and stays as it is.
  * The menu has a switch for it, "Version text" in the settings of its look. It is
- * on unless the user turned it off, and next to "0.7.4 by Hikaru" in the title it
+ * on unless the user turned it off, and next to "0.7.1+fix4 by Hikaru" in the title it
  * is only confusing. So every start switches it off; after that it is up to the user.
  */
 #include "loader.h"

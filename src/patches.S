@@ -205,10 +205,10 @@ refuse:                                 /* returns -1; logs the first 16 */
 
         .section .rodata
         .global text_version, text_loaded, text_idle
-text_version: .asciz "LeonidaLoader 1.9 by AlexZero, built Dec 19 2026 03:34:18, 0.7.4 additions by Hikaru (i@rua.moe), menu %s"
+text_version: .asciz "LeonidaLoader 1.9 by AlexZero, built Dec 19 2026 03:34:18, 0.7.1+fix4 additions by Hikaru (i@rua.moe), menu %s"
 /* the loader fills in the version of the menu image first: "%.0s" leaves it out */
-text_loaded:  .asciz "%.0sMenu 0.7.4 by Hikaru loaded (original by AlexZero). Open: %s."
-text_idle:    .asciz "%.0sMenu 0.7.4 loaded, but options do nothing (another mod took the script hook). Open: %s."
+text_loaded:  .asciz "%.0sMenu 0.7.1+fix4 by Hikaru loaded (original by AlexZero). Open: %s."
+text_idle:    .asciz "%.0sMenu 0.7.1+fix4 loaded, but options do nothing (another mod took the script hook). Open: %s."
 text_hidden:  .asciz "script hook: the game code cannot be read here (FW 14.42), using the scripts' own function table"
 text_refusal: .asciz "ps5debug: try %u to change the rights of 0x%lx failed (%s)"
 text_answer:  .asciz "refused"
