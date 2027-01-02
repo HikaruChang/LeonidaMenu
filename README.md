@@ -5,16 +5,31 @@ A continuation of the Leonida menu 0.7.1 for GTA VI, PPSA01547 version 01.003.00
 - **Original author: AlexZero.** The Leonida menu and its loader, up to and including 0.7.1, are AlexZero's work.
 - **Additions since 0.7.1: Hikaru** (i@rua.moe). Firmware 14.42 and the built-in languages.
 
-The original repository is gone, so this one continues from the last release. It is not an official version, and
+When this repository started, the original one was gone, so it continued from 0.7.1. It is not an official version, and
 AlexZero is not responsible for it. See [Credits](#credits).
 
 [简体中文](README.zh-CN.md)
+
+## The original has a newer version
+
+AlexZero's menu goes on: version 0.8 came out at the end of December 2026. Please look there first:
+**[goodfeelings.cc/leonida](https://goodfeelings.cc/leonida)** (the download is on its Discord server).
+
+- **Firmware 14.42:** the official page lists firmware 3.00 to 14.xx, as far as ps5debug-NG supports it, and PPSA01547
+  version 01.003.001. Its own tests are on 11.40 and 13.42. I have not tested 0.8 on 14.42.
+- **Online play (VI2GETHER) needs the newer version.** The server no longer accepts 0.7.1, and that includes every version from
+  this repository. The menu then says "Server version: Newer than this loader", and there is no Discord login. This cannot be
+  fixed here. Story mode is not affected.
+- **This repository stays at 0.7.1+fix4.** No further versions are planned. The files stay available, for example if the newer
+  version does not work on your 14.42 console.
+- **Use only one of them at a time.** Before you load the official version, take `LeonidaAuto_FW14.42.elf` off the autoload list of
+  your payload manager and restart the console. Otherwise it loads 0.7.1+fix4 into the game first.
 
 ## Version numbers
 
 The version now starts with the number of the original: **0.7.1+fix4** is AlexZero's 0.7.1 with the fourth set of additions from
 this repository. The earlier ones were released as 0.7.2, 0.7.3 and 0.7.4. Those numbers looked like new versions by AlexZero,
-which they are not, and they would clash with the real ones if AlexZero ever continues.
+which they are not, and they could clash with the real ones.
 
 | Released as | In the new numbering |
 |---|---|
