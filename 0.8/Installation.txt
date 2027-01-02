@@ -1,0 +1,53 @@
+Leonida Menu 0.8+lang1 - GTA VI, version 01.002.001 and 01.003.001
+Original author of the menu and the loader: AlexZero
+Languages: Hikaru (i@rua.moe), not an official version
+0.8+lang1 means: 0.8 by AlexZero, with the first set of languages. Nothing else is changed.
+More: https://github.com/HikaruChang/LeonidaMenu
+
+
+ENGLISH
+Save your story first.
+1. Load ps5debug-NG: https://github.com/Pharaoh2k/ps5debug-NG/releases
+   (firmware 14.xx: version 1.3.4 or newer)
+2. Close the game and load LeonidaLoader_v0.8_lang1.elf.
+3. Start GTA VI and go to story mode.
+4. Open the menu: R3 + D-pad right.
+Load the loader again before every start of the game.
+If you used 0.7.x before: take LeonidaAuto_FW14.42.elf off the autoload list and restart the console first.
+If the game crashes right at the start: switch off "120 Hz" in the VI-Patches menu. It does not work on firmware 14.42.
+The menu follows the language of the game. To choose another one, write de, en, ja, ko, zh-Hans
+or zh-Hant into the file /data/leonida/lang/lang.txt. Japanese, Korean and Chinese work only
+when the game itself is set to that language.
+VI-Emotes needs the folder PS5 of the official 0.8 package.
+
+
+DEUTSCH
+Sichere zuerst deinen Spielstand.
+1. Lade ps5debug-NG: https://github.com/Pharaoh2k/ps5debug-NG/releases
+   (Firmware 14.xx: Version 1.3.4 oder neuer)
+2. Schließe das Spiel und lade LeonidaLoader_v0.8_lang1.elf.
+3. Starte GTA VI und gehe in den Story-Modus.
+4. Öffne das Menü: R3 + Steuerkreuz rechts.
+Lade den Loader vor jedem Start des Spiels neu.
+Wenn du vorher 0.7.x benutzt hast: Nimm zuerst LeonidaAuto_FW14.42.elf aus der Autoload-Liste und starte die Konsole neu.
+Wenn das Spiel gleich beim Start abstürzt: Schalte "120 Hz" im VI-Patches-Menü aus. Auf Firmware 14.42 funktioniert es nicht.
+Ist das Spiel nicht auf Japanisch, Koreanisch oder Chinesisch gestellt, ist das Menü deutsch, wenn die Konsole auf
+Deutsch gestellt ist. Für eine andere Sprache schreibe de, en, ja, ko, zh-Hans oder zh-Hant in die Datei
+/data/leonida/lang/lang.txt. Japanisch, Koreanisch und Chinesisch gehen nur, wenn das Spiel
+selbst auf diese Sprache gestellt ist.
+VI-Emotes braucht den Ordner PS5 aus dem offiziellen Paket von 0.8.
+
+
+简体中文
+请先备份故事模式的存档。
+1. 加载 ps5debug-NG：https://github.com/Pharaoh2k/ps5debug-NG/releases
+   （14.xx 系统需要 1.3.4 或更新的版本）
+2. 关掉游戏，加载 LeonidaLoader_v0.8_lang1.elf。
+3. 启动 GTA VI，进入故事模式。
+4. 按 R3 + 方向键右 打开菜单。
+每次启动游戏之前都要重新加载一次 loader。
+之前用过 0.7.x 的：先把 LeonidaAuto_FW14.42.elf 从自动加载列表里去掉，再重启主机。
+游戏一启动就崩溃：在 VI-Patches 菜单里关掉「120 Hz」，它在 14.42 系统上不能用。
+菜单跟随游戏的语言。想换别的语言，就在 /data/leonida/lang/lang.txt 里写上
+de、en、ja、ko、zh-Hans 或 zh-Hant。日文、韩文和中文只有在游戏也设为同一种语言时才能用。
+VI-Emotes 需要官方 0.8 安装包里的 PS5 文件夹。
